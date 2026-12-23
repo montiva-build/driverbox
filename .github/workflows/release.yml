@@ -1,11 +1,14 @@
 name: Release
 
-# Manual dispatch only: publishes the installer that sits in the repo as a release asset.
+# Publishes the installer that sits in the repo as a release asset.
+# Runs when a v* tag is pushed, or by hand from the Actions tab.
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release tag to publish, e.g. v1.0.0'
+        description: 'Release tag to publish, e.g. v1.2.0'
         required: true
         default: ''
 
@@ -15,18 +18,26 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      ASSET: DriverBox-Setup-1.2.0.exe
+      EXPECTED_SHA256: 1b0ed3d56dd3b084523b2edcbb33753bb483ef34c20677bfd45db2d08705531a
+      EXPECTED_SIZE: '81869563'
     steps:
       - uses: actions/checkout@v4
-      - name: Show asset
+      - name: Check the installer matches the expected bytes
         run: |
-          ls -la DriverBox-Setup-*.exe
-          sha256sum DriverBox-Setup-*.exe
+          ls -l "$ASSET"
+          echo "$EXPECTED_SHA256  $ASSET" | sha256sum -c -
+          test "$(stat -c%s "$ASSET")" = "$EXPECTED_SIZE"
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ github.event.inputs.version }}
-          name: DriverBox ${{ github.event.inputs.version }}
+          tag_name: ${{ github.event.inputs.version || github.ref_name }}
+          name: DriverBox ${{ github.event.inputs.version || github.ref_name }}
           body: |
-            DriverBox ${{ github.event.inputs.version }} — Windows installer (x64).
-          files: DriverBox-Setup-*.exe
+            DriverBox ${{ github.event.inputs.version || github.ref_name }} — Windows installer (x64).
+
+            SHA256: 1b0ed3d56dd3b084523b2edcbb33753bb483ef34c20677bfd45db2d08705531a
+            Size: 81,869,563 bytes
+          files: ${{ env.ASSET }}
           fail_on_unmatched_files: true
