@@ -1,0 +1,32 @@
+name: Release
+
+# Manual dispatch only: publishes the installer that sits in the repo as a release asset.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release tag to publish, e.g. v1.0.0'
+        required: true
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Show asset
+        run: |
+          ls -la DriverBox-Setup-*.exe
+          sha256sum DriverBox-Setup-*.exe
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.event.inputs.version }}
+          name: DriverBox ${{ github.event.inputs.version }}
+          body: |
+            DriverBox ${{ github.event.inputs.version }} — Windows installer (x64).
+          files: DriverBox-Setup-*.exe
+          fail_on_unmatched_files: true
